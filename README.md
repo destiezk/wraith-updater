@@ -11,13 +11,21 @@ Lightweight Windows C++ auto-updater client and token-authenticated PHP distribu
 
 ## How It Works
 
-```mermaid
-flowchart LR
-  U["Wraith Updater<br/>(updater.exe)"] -->|"1. Read HKCU\\Software\\SAMP\\gta_sa_exe"| R["Windows Registry<br/>(Locate GTA:SA dir)"]
-  U -->|"2. GET /get_token.php<br/>Header: X-Wraith-Client: 1"| T["PHP Token Issuer<br/>(get_token.php)"]
-  T -->|"32-char hex token<br/>(600s TTL, IP-bound)"| U
-  U -->|"3. GET /wraith_update.php?token=...<br/>and ?token=...&file=dll"| D["PHP File Server<br/>(wraith_update.php)"]
-  D -->|"4. Stream binaries"| G["GTA:SA Folder<br/>WRAITH-AC.asi + onnxruntime.dll"]
+```text
+┌────────────────────────┐  1. Read HKCU\Software\SAMP\gta_sa_exe
+│     Wraith Updater     │ ────────────────────────────────────► Windows Registry
+│     (updater.exe)      │                                       (locate GTA:SA dir)
+└──┬──────────────────┬──┘
+   │                  │
+   │ 2. GET           │ 3. GET /wraith_update.php?token=<tok>
+   │ /get_token.php   │    and ?token=<tok>&file=dll
+   │ (X-Wraith-Client)│
+   ▼                  ▼
+┌────────────────┐  ┌─────────────────────┐  4. Write binaries  ┌─────────────────────────────┐
+│ get_token.php  │  │  wraith_update.php  │ ──────────────────► │        GTA:SA Folder        │
+│ 32-hex token   │  │ validates token, IP │                     │ WRAITH-AC.asi               │
+│ (600s TTL, IP) │  │ & X-Wraith-Client   │                     │ onnxruntime.dll             │
+└────────────────┘  └─────────────────────┘                     └─────────────────────────────┘
 ```
 
 - **Automatic GTA:SA detection:** Resolves the game directory directly from `HKEY_CURRENT_USER\Software\SAMP` (`gta_sa_exe`) — no manual path selection needed.
